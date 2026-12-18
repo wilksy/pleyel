@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roland inside a Pleyel</title>
+<meta name="description" content="A Roland FP-30 digital piano built into the case of an 1888 Pleyel upright, with an ESP32 controller and a phone app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14100f);--ink:light-dark(#1d1412,#f3ece8);--soft:light-dark(#5f504b,#b9aaa4);--line:light-dark(#ddd3cf,#3d312d);--wood:#35160f;--felt:light-dark(#17566b,#103d4d);--spruce:#f0a043;--link:light-dark(#17566b,#8fcfe3);--code:light-dark(#f3f1f0,#221b19)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+h1,h2,h3{font-family:"Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(38px,6vw,72px)}
+h2{font-size:clamp(30px,4vw,46px);margin-bottom:.5em}
+h3{font-size:24px;margin:1.6em 0 .4em}
+p,ul,ol{margin:0 0 1em;max-width:68ch}
+li{margin-bottom:.35em}
+.band{padding:clamp(40px,6vw,84px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto}
+.dark{background:var(--wood);color:#fff}
+.felt{background:var(--felt);color:#fff}
+.dark a,.felt a{color:#ffd49c}
+.lead{font-size:clamp(19px,2vw,23px);line-height:1.5;max-width:56ch;margin:1em 0 0}
+.hero{display:block;width:100%;height:min(74vh,60vw);min-height:300px;object-fit:cover;object-position:50% 45%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);align-items:start}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border-radius:3px}
+figcaption{font-size:14.5px;line-height:1.45;margin-top:8px;color:var(--soft)}
+.dark figcaption,.felt figcaption{color:#e6dcd8}
+.pics{display:grid;gap:20px;margin-top:32px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.pics .crop{aspect-ratio:4/3;object-fit:cover}
+.paper{background:#fff;padding:12px;border-radius:3px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:24px;margin:36px 0 0}
+.facts b{display:block;font:600 34px/1.1 "Bodoni Moda",Didot,Georgia,serif;color:var(--spruce)}
+pre{background:var(--code);color:var(--ink);padding:16px 18px;border-radius:3px;overflow-x:auto;font:14px/1.55 Consolas,ui-monospace,monospace;margin:0 0 1.2em}
+code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+nav{border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
+nav div{display:flex;gap:24px;overflow-x:auto;max-width:1180px;margin:auto}
+nav a{flex:none;padding:14px 0;text-decoration:none;font-weight:600;font-size:15px}
+.phones{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,2.5vw,28px);margin-top:32px;max-width:900px}
+.phones img{display:block;width:100%;height:auto;border-radius:clamp(10px,2vw,24px)}
+.keys{position:relative;display:flex;height:170px;max-width:440px;margin:22px 0 18px}
+.w{flex:1;background:#fffdf8;border:1px solid #33211c;border-radius:0 0 5px 5px;color:#1d1412;display:flex;align-items:end;justify-content:center;padding-bottom:8px;font-weight:600}
+.b{position:absolute;top:0;width:7.4%;height:62%;background:#17100e;border-radius:0 0 3px 3px;transform:translateX(-50%)}
+.w.on{background:var(--spruce)}
+button{font:600 16px Figtree,"Segoe UI",sans-serif;min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#fff;color:#12333f;cursor:pointer;margin:0 8px 8px 0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--spruce);outline-offset:2px}
+svg text{font-family:Figtree,"Segoe UI",sans-serif}
+.todo li{margin-bottom:.9em}
+@media(max-width:760px){.two{grid-template-columns:1fr}body{font-size:16px}table{font-size:14.5px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="dark">
+  <div class="band"><div class="in">
+    <h1>A Roland FP-30 in an 1888 Pleyel</h1>
+    <p class="lead">The case is a Paris upright from 1888. The keyboard, sound engine and electronics are from a modern digital piano. Two discreet controls sit above the keys, and a phone app handles the rest.</p>
+  </div></div>
+  <img class="hero" src="img/final.jpg" alt="The finished piano: the rosewood Pleyel with its folding music desk and red velvet stool, the Roland keys in place, and a brass button and black knob at the left of the black name board">
+</header>
+
+<nav aria-label="Sections"><div>
+  <a href="#piano">The piano</a><a href="#fit">The keyboard</a><a href="#brain">The controller</a><a href="#power">Power</a><a href="#midi">MIDI</a><a href="#board">The name board</a><a href="#wiring">Wiring</a><a href="#app">The app</a><a href="#reversible">Reversibility</a><a href="#next">Still to come</a>
+</div></nav>
+
+<main>
+<section class="band" id="piano"><div class="in">
+  <div class="two">
+    <div>
+      <h2>The starting point</h2>
+      <p>The piano was built in Paris by Pleyel, Wolff &amp; Cie in 1888. A gold transfer on the name board records the dealer, Miller &amp; Son of Cambridge.</p>
+      <p>The donor is a Roland FP-30, an 88-key digital piano with a weighted action. Out of its plastic case it comes down to a keyboard, a main board, two small boards and a pair of speakers, all of which fit inside the Pleyel.</p>
+      <p>In its finished form:</p>
+      <ul>
+        <li>The instrument keeps its period appearance, with no screen, indicator lights or plastic panel on show.</li>
+        <li>The conversion is reversible, and all the original parts have been kept.</li>
+        <li>Everyday playing does not depend on a phone.</li>
+      </ul>
+    </div>
+    <figure><img src="img/old-keys.jpg" alt="The open piano with its original keyboard still in place"><figcaption>The original keyboard, with the top panel removed.</figcaption></figure>
+  </div>
+  <div class="pics">
+    <figure><img class="crop" src="img/old-case.jpg" alt="The piano with the keys lifted out, showing rows of metal pins on a wooden frame"><figcaption>The key frame with the keys lifted out. Each key was located on metal pins.</figcaption></figure>
+    <figure><img class="crop" src="img/old-pins.jpg" alt="Close view of the key frame with green and white felt washers on the pins"><figcaption>Felt and card washers on the pins, used to level the keys.</figcaption></figure>
+    <figure><img class="crop" src="img/old-name-board.jpg" alt="The original black name board with a gold Miller and Son transfer"><figcaption>The original name board, with the dealer's transfer.</figcaption></figure>
+  </div>
+  <h3 id="register">The factory register</h3>
+  <div class="two">
+    <div>
+      <p>The serial number stamped inside the piano, 94928, also appears in Pleyel's factory register. The entry describes a Pianino no. 7 in <em>palissandre</em> (rosewood) and follows it through the workshops, with the date and the name of the craftsman at each stage.</p>
+      <p>The piano was then sent to the <em>Maison de Londres</em>, Pleyel's London house, at a net price of 780, presumably in francs. That fits with the Cambridge dealer's name on the name board.</p>
+      <p>A name is written beside the London entry, probably that of the buyer. The handwriting is hard to read, but my best reading is <b>Albert Mayer</b>, or possibly Alban Mayer or Mayor. Corrections are welcome.</p>
+    </div>
+    <div class="scroll"><table><tbody>
+      <tr><td>15 March 1888</td><td>Case</td></tr>
+      <tr><td>17 April</td><td>Soundboard and ironwork</td></tr>
+      <tr><td>11 May</td><td>Stringing</td></tr>
+      <tr><td>25 May</td><td>Regulation</td></tr>
+      <tr><td>October 1888</td><td>Sent to the London house</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="pics" style="grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))">
+    <figure><a href="img/register.jpg"><img class="crop" src="img/register.jpg" alt="A double page of the handwritten Pleyel factory register, listing pianos 94901 to 94950"></a><figcaption>The register page for nos. 94901 to 94950. The line under 94928 was added later. Select the image to see it full size.</figcaption></figure>
+    <figure><img class="crop" src="img/serial.jpg" alt="The number 94928 stamped on the wood above the tuning pins"><figcaption>The same number above the tuning pins.</figcaption></figure>
+  </div>
+  <figure style="margin-top:20px"><div class="scroll"><img src="img/register-left.jpg" style="min-width:760px" alt="Left half of the entry for 94928, with workshop dates and names"><img src="img/register-right.jpg" style="min-width:760px;margin-top:6px" alt="Right half of the entry, showing regulation, the dispatch in October 1888, Maison de Londres, and the price 780"></div><figcaption>The entry for 94928, left and right pages. The first strip shows the workshop stages, the second the dispatch, destination and price.</figcaption></figure>
+</div></section>
+
+<section class="band dark" id="fit"><div class="in">
+  <h2>Fitting the keyboard</h2>
+  <div class="two">
+    <div>
+      <p>With the old keys, key frame and end blocks removed, the Roland keyboard rests directly on the wooden floor of the case, with about 1 cm to spare at each end.</p>
+      <p>It is set back far enough for the Pleyel's front bar to be refitted and for the key lid to close over the keys.</p>
+    </div>
+    <div>
+      <p>Height was the one compromise. The new keys sit 1 to 2 cm higher than the originals, and lowering them would have meant cutting the case, which I was not willing to do. The original name board, the black strip behind the keys, was therefore too tall. A shorter replacement takes its place, and the original is in storage.</p>
+    </div>
+  </div>
+  <figure style="margin-top:32px"><img src="img/hero.jpg" style="aspect-ratio:16/9;object-fit:cover;object-position:50% 80%" alt="The piano with its top open, showing the strings and soundboard above the Roland keyboard"><figcaption>The first fitting, with the original strings and soundboard still in place behind.</figcaption></figure>
+  <div class="pics">
+    <figure><img class="crop" src="img/fit-left.jpg" alt="The left end of the Roland keyboard beside the curved wooden side of the Pleyel"><figcaption>The bass end.</figcaption></figure>
+    <figure><img class="crop" src="img/fit-right.jpg" alt="The right end of the Roland keyboard beside the curved wooden side of the Pleyel"><figcaption>The treble end.</figcaption></figure>
+    <figure><img class="crop" src="img/behind-keys.jpg" alt="View along the back of the keyboard, showing empty space in the piano case beside the strings"><figcaption>The space behind the keys, later used for the electronics.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="brain"><div class="in">
+  <h2>The controller</h2>
+  <div class="two">
+    <div>
+      <p>The Roland's control panel is now hidden inside the case, so something else has to do its job. That is an ESP32-S3, an inexpensive microcontroller with Bluetooth, connected to the Roland's USB COMPUTER port where a PC would normally go.</p>
+      <p>The FP-30 is a USB <em>device</em>, so the controller has to act as the USB <em>host</em>, which the S3 version of the ESP32 supports.</p>
+      <p>The ESP32 runs from its own 5 V adaptor. It stays on when the piano is off, which is what allows it to switch the piano on.</p>
+    </div>
+    <figure><img src="img/bench.jpg" alt="An ESP32 board in a screw-terminal holder on a desk, wired to a small green optocoupler board" style="aspect-ratio:4/3;object-fit:cover"><figcaption>Bench testing: the ESP32 in its screw-terminal board, with the optocoupler module on the left.</figcaption></figure>
+  </div>
+  <div class="scroll" style="margin-top:36px">
+  <svg viewBox="0 0 1000 330" style="min-width:680px;width:100%;display:block" role="img" aria-label="The phone app talks to the ESP32 over Bluetooth. The knob and brass button are wired to it. The ESP32 controls the Roland over USB MIDI, and presses its power button through an optocoupler.">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>
+    <g stroke="var(--ink)" stroke-width="2" fill="none"><path d="M242 80H388" marker-end="url(#a)" marker-start="url(#a)"/><path d="M242 250H388" marker-end="url(#a)"/><path d="M612 80H758" marker-end="url(#a)" marker-start="url(#a)"/><path d="M612 250H758" marker-end="url(#a)"/></g>
+    <rect x="10" y="30" width="230" height="100" rx="4" fill="#f0a043"/><rect x="10" y="200" width="230" height="100" rx="4" fill="#f0a043"/>
+    <rect x="390" y="30" width="220" height="270" rx="4" fill="#17566b"/><rect x="760" y="30" width="230" height="270" rx="4" fill="#35160f" stroke="var(--line)"/>
+    <g text-anchor="middle" font-size="21" font-weight="600"><g fill="#1d1412"><text x="125" y="75">Phone app</text><text x="125" y="236">Knob and button</text></g><g fill="#fff"><text x="500" y="158">ESP32-S3</text><text x="875" y="158">Roland FP-30</text></g></g>
+    <g text-anchor="middle" font-size="16"><g fill="#1d1412"><text x="125" y="102">sounds and settings</text><text x="125" y="263">volume, piano, on/off</text></g><g fill="#fff"><text x="500" y="186">USB host</text><text x="875" y="186">keys and sound</text></g><g fill="var(--ink)"><text x="315" y="66">Bluetooth</text><text x="315" y="236">wires</text><text x="685" y="66">USB MIDI</text><text x="685" y="236">optocoupler</text><text x="685" y="274">(power button)</text></g></g>
+  </svg></div>
+  <h3>Getting the piano to appear on USB</h3>
+  <p>The board is a YD-ESP32-S3 with two USB-C sockets: COM for power and USB for the piano. The FP-30 only connects when it sees 5 V on the USB cable, even though it runs from its own 12 V supply. Bridging the USB-OTG solder jumper on the back of the board links the 5 V lines of the two sockets, after which the piano identifies itself as Roland <code>0582:0122</code>.</p>
+</div></section>
+
+<section class="band felt" id="power"><div class="in">
+  <h2>Switching the power</h2>
+  <div class="two">
+    <div>
+      <p>No MIDI message I found will switch the FP-30 on or off. That still takes its power button, a small momentary switch on the main board.</p>
+      <p>According to the service manual, the switch pulls a sense line to ground. The line should rest at about 4 V, and it measured a steady 4.1 V. I soldered two fine wires to the board: the signal at a pad beside the switch, and ground at a leg of the USB socket.</p>
+      <p>A PC817 optocoupler sits between those wires and the ESP32. Driving its internal LED pulls the sense line low, exactly as the button does. The 4 V line never reaches an ESP32 pin, and no mains wiring is involved.</p>
+    </div>
+    <div>
+      <p>The button is a toggle, so the same one-second press turns the piano on or off. The USB connection shows which state it is in: if the Roland is present, it is on.</p>
+      <p>The FP-30 takes a few seconds to start, and a second press in that time could switch it off again. Further presses are ignored until the piano is ready, or for a maximum of 20 seconds.</p>
+      <p>I tested the circuit in stages: continuity first, then the two bare wires touched together to start the piano, then the optocoupler alone on the bench, where it gave a 999 ms pulse five times out of five. Only then was it connected to the Roland.</p>
+    </div>
+  </div>
+  <div class="pics">
+    <figure><img class="crop" src="img/solder-signal.jpg" alt="Macro photo of a thin black wire soldered to a round pad beside a switch"><figcaption>Signal: the round pad beside the power switch.</figcaption></figure>
+    <figure><img class="crop" src="img/solder-ground.jpg" alt="Macro photo of a black wire soldered to a large shiny joint"><figcaption>Ground: one leg of the USB socket.</figcaption></figure>
+    <figure><img class="crop" src="img/button-side.jpg" alt="The Roland circuit board seen from the button side, with a row of small switches"><figcaption>The button side of the Roland main board, now out of sight inside the case.</figcaption></figure>
+  </div>
+
+  <h3>Start-up and shutdown chimes</h3>
+  <p>With no lights on the name board, the feedback is audible. Four soft rising notes play when the piano is ready, and the same notes fall just before it switches off.</p>
+  <div class="keys" id="keys" aria-hidden="true"></div>
+  <button id="up">Start-up</button><button id="down">Shutdown</button>
+  <p style="font-size:14.5px">The notes and timing match the firmware. The tone here is generated by the browser.</p>
+</div></section>
+
+<section class="band" id="midi"><div class="in">
+  <h2>Controlling the FP-30 over MIDI</h2>
+  <div class="two">
+    <div>
+      <p>Volume, sounds, metronome, songs and ambience are set with Roland SysEx messages, the same ones used by Roland's own app. Each consists of a header, a command, a four-byte address, a value and a checksum.</p>
+<pre>Set the volume to 65
+
+F0 41 10 00 00 00 28   Roland, FP-30
+12                     write
+01 00 02 13            address: volume
+41                     value: 65
+29                     checksum
+F7                     end</pre>
+      <p>The checksum is 128 minus the sum of the address and value bytes, modulo 128.</p>
+      <p>The piano ignores these messages until a session is opened by writing <code>01</code> to address <code>01 00 03 06</code>. A second message asks it to report every change, which keeps the app in step with the piano.</p>
+    </div>
+    <div>
+      <p>Some commands do not work on this model. The FP-30 ignores the direct metronome on/off message, for example, but accepts one that simulates a press of the metronome button. The firmware reads the current state first and sends the press only if a change is needed.</p>
+      <h3 style="margin-top:1em">Reaching the hidden sounds</h3>
+      <p>The panel offers 35 sounds, but the sound engine holds many more, and the app lists 357 of them. Playing one means placing the ESP32 between the keys and the sound engine:</p>
+      <ol>
+        <li>Local control is switched off, so the keys no longer trigger the sound engine directly.</li>
+        <li>The hidden sound is selected with standard MIDI bank and program messages.</li>
+        <li>Each key and pedal message is returned to the piano, which plays it with the new sound.</li>
+      </ol>
+      <p>The sound numbers come from JJulio's <a href="https://github.com/JJulio/FP30playground">FP30 playground</a>, which was a great help.</p>
+    </div>
+  </div>
+  <h3>Reliability</h3>
+  <ul>
+    <li>Local control is restored at every connection, so a restart cannot leave the keys silent.</li>
+    <li>An 8-second watchdog restarts the ESP32 if the firmware stalls, and a USB fault also triggers a restart. Both were tested with forced faults.</li>
+    <li>Key releases are always passed on, to prevent stuck notes.</li>
+    <li>The firmware never writes to the piano's master tuning.</li>
+  </ul>
+</div></section>
+
+<section class="band dark" id="board"><div class="in">
+  <h2>The name board</h2>
+  <div class="two">
+    <div>
+      <p>The replacement is 35 mm high and 1255 mm long, and fits the Pleyel's original notches. It carries the only two visible controls:</p>
+      <ul>
+        <li><b>Brass button:</b> power.</li>
+        <li><b>Knob, turned:</b> volume, in steps of 2 on a scale of 0 to 100.</li>
+        <li><b>Knob, pressed:</b> return to Grand Piano 1 from any other sound.</li>
+      </ul>
+      <p>I placed them above the B–C and E–F gaps, where there is no black key, to leave room for the fingers.</p>
+      <figure><img src="img/controls.jpg" alt="Close view of the brass button and black knob on the black name board at the bass end of the keyboard"><figcaption>The finished name board, with the power button on the left and the knob beside it.</figcaption></figure>
+    </div>
+    <div>
+      <p>My first version, in solid pine, splintered when drilled. The final board is laminated: 9 mm MDF at the front, which drills cleanly, glued to 18 mm pine, which adds stiffness. At 9 mm, the MDF also forms the end tongues that slot into the case. It is finished in black, like the original.</p>
+      <p>The encoder behind the knob has a threaded collar only 5 mm long, so the board had to be thinned around it. A 22 mm pocket cut from behind leaves 2.5 mm of MDF at the knob and 3 mm at the button. Hot glue in the pocket keeps the encoder from turning.</p>
+    </div>
+  </div>
+  <div class="pics">
+    <figure><img class="crop" src="img/name-board-marks.jpg" style="object-position:50% 30%" alt="The bare MDF name board behind the keys with pencil crosses marking the two holes"><figcaption>Marking out the holes with the MDF in position.</figcaption></figure>
+    <figure><img class="crop paper" style="object-fit:contain" src="img/name-board-3d.png" alt="3D drawing of the two layers cut through the holes"><figcaption>The pine and MDF layers, sectioned through the holes.</figcaption></figure>
+    <figure><img class="crop" src="img/encoder.jpg" alt="A small rotary encoder with wires soldered to it"><figcaption>The PEC11R encoder after soldering.</figcaption></figure>
+  </div>
+  <h3>Printed parts</h3>
+  <p>Over 1255 mm the board bows forward slightly at the centre, enough to touch the black keys. I designed a printed bracket, screwed to the floor of the case, to hold the middle about 2 mm further back. Slotted holes allow for adjustment.</p>
+  <p>The knob is also printed: 19 mm across, with a diamond grip to echo the ring of the brass button. The first design projected too far over the keys, so I reduced its depth from 14 mm to 10.4 mm. Printing it with three slightly different shaft clearances made it easy to choose the best fit. The Roland main board and the ESP32 have printed enclosures of their own.</p>
+  <div class="pics">
+    <figure><img class="paper" src="img/knob.png" alt="Three drawings of the knob: front, underside and cut in half"><figcaption>The knob: front, underside and section.</figcaption></figure>
+    <figure><img class="paper" src="img/bracket.png" alt="Drawing of the bracket behind the name board"><figcaption>The bracket, viewed from inside the piano.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="wiring"><div class="in">
+  <h2>Wiring</h2>
+  <p>The knob, button and optocoupler connect to screw terminals. Each control switches its pin to ground, using the ESP32's internal pull-up resistors.</p>
+  <figure><img class="paper" src="img/wiring.png" alt="Full wiring diagram, described in the table below"><figcaption>The final wiring. <a href="img/wiring.png">Open it full size</a>.</figcaption></figure>
+  <div class="scroll" style="margin-top:28px"><table>
+    <thead><tr><th>ESP32 pin</th><th>Goes to</th><th>Job</th></tr></thead>
+    <tbody>
+    <tr><td>IO4, IO5</td><td>Encoder A and B</td><td>Volume</td></tr>
+    <tr><td>IO6</td><td>Encoder push switch</td><td>Grand Piano 1</td></tr>
+    <tr><td>IO7</td><td>Brass button</td><td>On and off</td></tr>
+    <tr><td>IO21</td><td>PC817 module, input +</td><td>Operates the Roland's power switch</td></tr>
+    <tr><td>USB socket</td><td>Roland USB COMPUTER</td><td>MIDI and settings</td></tr>
+    <tr><td>COM socket</td><td>5 V USB adaptor</td><td>Power for the ESP32</td></tr>
+    </tbody></table></div>
+  <p style="margin-top:1.2em">For anyone repeating this, the VCC terminal on the optocoupler module must stay empty. Connecting it would add the module's own pull-up resistor to the Roland's power line.</p>
+</div></section>
+
+<section class="band felt" id="app"><div class="in">
+  <h2>The phone app</h2>
+  <div class="two">
+    <p>The knob and button cover everyday playing. For the rest I have a custom Android app: the 35 panel sounds, the 357 hidden sounds with search and favourites, a metronome with tap tempo, the built-in songs, and settings for key touch, brilliance and ambience.</p>
+    <p>The app connects directly to the ESP32 over Bluetooth Low Energy, with no account, cloud service or router. Firmware updates are sent over Wi-Fi, so the piano can stay closed. Wi-Fi is off unless update mode is turned on in the app, and a failed upload leaves the previous version running.</p>
+  </div>
+  <div class="phones">
+    <img src="img/app-play.png" alt="App play screen with sound name, volume slider, metronome and favourites">
+    <img src="img/app-hidden.png" alt="App list of hidden sounds with search">
+    <img src="img/app-metronome.png" alt="App metronome screen showing 108 beats per minute">
+  </div>
+  <p style="font-size:14.5px;margin-top:14px">The Play, Sounds and Metronome screens, with example settings.</p>
+</div></section>
+
+<section class="band dark" id="reversible"><div class="in">
+  <h2>A reversible conversion</h2>
+  <div class="two">
+    <div>
+      <p>This is a non-destructive project. The Pleyel's case has not been cut, and its strings, soundboard and tuning pins remain in place. The new parts are held by a few small screws in the floor of the case, out of sight, and can all be removed.</p>
+    </div>
+    <div>
+      <p>Every original part that came out has been carefully stored, from the keys down to the pins and the name board. A complete restoration to a working acoustic piano would still be possible in the future.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="next"><div class="in two">
+  <div>
+    <h2>Timeline</h2>
+    <table><tbody>
+      <tr><td>7 December 2026</td><td>First USB connection between the ESP32 and the Roland</td></tr>
+      <tr><td>8 December</td><td>Power button wires soldered</td></tr>
+      <tr><td>10 December</td><td>Roland keyboard installed and playing in the Pleyel</td></tr>
+      <tr><td>11 December</td><td>First version of the phone app</td></tr>
+      <tr><td>14 December</td><td>Name board drilled, encoder soldered</td></tr>
+      <tr><td>16 December</td><td>Knob and power button working on the piano</td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <h2>Still to come</h2>
+    <ul class="todo">
+      <li><b>Speaker enclosures.</b> Mounted loose in the case, the Roland speakers sound thin. They need proper boxes.</li>
+      <li><b>Pedals.</b> I would like to bring the Pleyel's original pedals back into use, with a magnet on each and a Hall sensor to read its position. That would allow half-pedalling as well as simple on and off.</li>
+      <li><b>Headphones.</b> The sockets will move to a small printed box under the keyboard.</li>
+    </ul>
+  </div>
+</div></section>
+</main>
+
+<footer class="band dark"><div class="in">
+  <h2>Parts</h2>
+  <div class="two">
+    <ul><li>1888 Pleyel upright</li><li>Roland FP-30</li><li>YD-ESP32-S3 (N16R8) and a screw-terminal board</li><li>PC817 optocoupler module</li></ul>
+    <ul><li>Bourns PEC11R-4215F-S0024 encoder</li><li>16 mm brass push button</li><li>9 mm MDF, 18 mm pine, PVA glue</li><li>3D-printed holders, bracket and knob</li></ul>
+  </div>
+</div></footer>
+
+<script>
+{
+  const box=document.getElementById('keys'),names=['C','D','E','F','G','A','B','C'];
+  names.forEach(n=>{const k=document.createElement('div');k.className='w';k.textContent=n;box.append(k)});
+  [1,2,4,5,6].forEach(i=>{const k=document.createElement('div');k.className='b';k.style.left=i*12.5+'%';box.append(k)});
+  const notes=[[0,72],[2,76],[4,79],[7,84]],white=box.querySelectorAll('.w');
+  let ctx,busy=false;
+  const play=list=>{
+    if(busy)return;busy=true;
+    ctx=ctx||new AudioContext();ctx.resume();
+    list.forEach(([k,m],i)=>{
+      const t=ctx.currentTime+.05+i*.15,len=i===3?.5:.14,f=440*2**((m-69)/12);
+      [1,2,3,4].forEach(h=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.14/h**1.7,t+.006);
+        g.gain.exponentialRampToValueAtTime(.02/h**1.7,t+len);g.gain.exponentialRampToValueAtTime(.0001,t+len+.25);
+        o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+len+.3);
+      });
+      setTimeout(()=>white[k].classList.add('on'),50+i*150);
+      setTimeout(()=>white[k].classList.remove('on'),50+i*150+len*1000);
+    });
+    setTimeout(()=>busy=false,1300);
+  };
+  document.getElementById('up').onclick=()=>play(notes);
+  document.getElementById('down').onclick=()=>play([...notes].reverse());
+}
+</script>
+</body>
+</html>
