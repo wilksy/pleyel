@@ -53,7 +53,7 @@ nav a{flex:none;padding:14px 0;text-decoration:none;font-weight:600;font-size:15
 button{font:600 16px Figtree,"Segoe UI",sans-serif;min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#fff;color:#12333f;cursor:pointer;margin:0 8px 8px 0}
 button:focus-visible,a:focus-visible{outline:3px solid var(--spruce);outline-offset:2px}
 svg text{font-family:Figtree,"Segoe UI",sans-serif}
-.todo li{margin-bottom:.9em}
+details{margin:0 0 1.4em}summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}.ref td{font-size:15px}details .scroll+p{margin-top:.8em}.todo li{margin-bottom:.9em}
 @media(max-width:760px){.two{grid-template-columns:1fr}body{font-size:16px}table{font-size:14.5px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -69,7 +69,7 @@ svg text{font-family:Figtree,"Segoe UI",sans-serif}
 </header>
 
 <nav aria-label="Sections"><div>
-  <a href="#piano">The piano</a><a href="#fit">The keyboard</a><a href="#brain">The controller</a><a href="#power">Power</a><a href="#midi">MIDI</a><a href="#board">The name board</a><a href="#wiring">Wiring</a><a href="#app">The app</a><a href="#reversible">Reversibility</a><a href="#next">Still to come</a>
+  <a href="#piano">The piano</a><a href="#fit">The keyboard</a><a href="#brain">The controller</a><a href="#power">Power</a><a href="#midi">SysEx and MIDI</a><a href="#board">The name board</a><a href="#wiring">Wiring</a><a href="#app">The app</a><a href="#reversible">Reversibility</a><a href="#next">Still to come</a>
 </div></nav>
 
 <main>
@@ -185,10 +185,10 @@ svg text{font-family:Figtree,"Segoe UI",sans-serif}
 </div></section>
 
 <section class="band" id="midi"><div class="in">
-  <h2>Controlling the FP-30 over MIDI</h2>
+  <h2>Controlling the FP-30: SysEx and MIDI</h2>
   <div class="two">
     <div>
-      <p>Volume, sounds, metronome, songs and ambience are set with Roland SysEx messages, the same ones used by Roland's own app. Each consists of a header, a command, a four-byte address, a value and a checksum.</p>
+      <p>Volume, sounds, metronome, songs and ambience are set with Roland SysEx (System Exclusive) messages, the part of the MIDI standard that manufacturers use for their own commands. They are the same ones Roland's own app sends. Each consists of a header, a command, a four-byte address, a value and a checksum.</p>
 <pre>Set the volume to 65
 
 F0 41 10 00 00 00 28   Roland, FP-30
@@ -209,9 +209,22 @@ F7                     end</pre>
         <li>The hidden sound is selected with standard MIDI bank and program messages.</li>
         <li>Each key and pedal message is returned to the piano, which plays it with the new sound.</li>
       </ol>
-      <p>The sound numbers come from JJulio's <a href="https://github.com/JJulio/FP30playground">FP30 playground</a>, which was a great help.</p>
     </div>
   </div>
+
+  <h3 id="messages">Message reference</h3>
+  <p>The app sends short text commands to the ESP32 over Bluetooth, and the ESP32 turns them into the messages below. The knob and brass button use the same messages. Every SysEx message has the form <code>F0 41 10 00 00 00 28</code>, then <code>12</code> (write) or <code>11</code> (read), a four-byte address, the data, a checksum and <code>F7</code>.</p>
+  <details open><summary>SysEx: opening the session</summary>
+  <div class="scroll"><table class="ref"><thead><tr><th>Purpose</th><th>Command, address and data</th></tr></thead><tbody><tr><td>Open the session (required before anything else)</td><td><code>12 01 00 03 06 01</code></td></tr><tr><td>Ask the piano to report every change</td><td><code>12 01 00 03 00 00 01</code></td></tr><tr><td>Read live status (tempo, metronome, playback)</td><td><code>11 01 00 01 00</code>, size <code>00 00 01 00</code></td></tr><tr><td>Read settings (volume, sound, song, touch…)</td><td><code>11 01 00 02 00</code>, size <code>00 00 01 00</code></td></tr></tbody></table></div></details>
+  <details open><summary>SysEx: settings</summary>
+  <div class="scroll"><table class="ref"><thead><tr><th>Control</th><th>Address</th><th>Value</th><th>Read back from</th></tr></thead><tbody><tr><td>Volume (also the knob)</td><td><code>01 00 02 13</code></td><td>0 to 100</td><td>same</td></tr><tr><td>Panel sound (also the knob press)</td><td><code>01 00 02 07</code></td><td>3 bytes: group, 0, number. Group 0 piano (6), 1 electric piano (7), 2 other (22)</td><td>same</td></tr><tr><td>Tempo</td><td><code>01 00 03 09</code></td><td>2 bytes: bpm ÷ 128, bpm mod 128. 20 to 250</td><td><code>01 00 01 08</code></td></tr><tr><td>Song</td><td><code>01 00 02 10</code></td><td>3 bytes: 1, 0, song 0 to 29</td><td>same</td></tr><tr><td>Ambience</td><td><code>01 00 02 1A</code></td><td>0 to 4</td><td>same</td></tr><tr><td>Brilliance</td><td><code>01 00 02 1C</code></td><td>63, 64, 65 (mellow, normal, bright)</td><td>same</td></tr><tr><td>Key touch</td><td><code>01 00 02 1D</code></td><td>0 fixed, 1 to 5 super light to super heavy</td><td>same</td></tr></tbody></table></div>
+  <p>Each write is followed by a read of the same setting, to confirm that the piano accepted it.</p></details>
+  <details open><summary>SysEx: simulated button presses</summary>
+  <div class="scroll"><table class="ref"><thead><tr><th>Control</th><th>Address</th><th>How it is used</th></tr></thead><tbody><tr><td>Metronome on/off</td><td><code>01 00 05 09</code>, value <code>00</code></td><td>Status <code>01 00 01 0F</code> is read first; the press is sent only if a change is needed</td></tr><tr><td>Song play/stop</td><td><code>01 00 05 05</code>, value <code>00</code></td><td>The same, checking <code>01 00 01 03</code></td></tr></tbody></table></div>
+  <p>Not used: <code>01 00 03 1A</code>, the direct metronome switch, which this piano ignores, and master tuning at <code>01 00 02 18</code>, which the firmware deliberately blocks.</p></details>
+  <details open><summary>Standard MIDI</summary>
+  <div class="scroll"><table class="ref"><thead><tr><th>Purpose</th><th>Message</th><th>When</th></tr></thead><tbody><tr><td>Local control off</td><td><code>B0 7A 00</code></td><td>Selecting a hidden sound</td></tr><tr><td>Local control on</td><td><code>B0 7A 7F</code></td><td>Leaving hidden sounds, and at every connection</td></tr><tr><td>Bank select</td><td><code>B0 00 msb</code>, <code>B0 20 lsb</code></td><td>Selecting a hidden sound</td></tr><tr><td>Program change</td><td><code>C0 program</code></td><td>Selecting a hidden sound</td></tr><tr><td>Key and pedal echo</td><td>Notes <code>80</code>/<code>90</code>; pedals CC 64, 66, 67</td><td>While a hidden sound is active</td></tr><tr><td>Release all</td><td>CC 64 = 0, then CC 123 = 0</td><td>Before changing or leaving a hidden sound</td></tr><tr><td>Restore the piano voice</td><td>Bank 0 / 68, program 1</td><td>At every connection, so the chime uses a piano sound</td></tr><tr><td>Chime</td><td><code>90</code> note-on, velocity 50: notes 72, 76, 79, 84 (C E G C)</td><td>Rising when ready, falling before power-off</td></tr></tbody></table></div>
+  <p>All on channel 1, except hidden drum kits, which use channel 10 (<code>B9</code>, <code>C9</code>, <code>89</code>, <code>99</code>). Power is the one function with no message at all: it goes through the optocoupler.</p></details>
   <h3>Reliability</h3>
   <ul>
     <li>Local control is restored at every connection, so a restart cannot leave the keys silent.</li>
